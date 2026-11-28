@@ -25,8 +25,9 @@
 
 ! Periodic Boundary Conditions 
 
-  PBC = [ 0 , 0 , 0 ]        ! <== PBC replicas : 1 = yes , 0 = no
-                             ! Integers, keep format , default = (0,0,0)
+  PBC = [ 0 , 0 , 0 ] -f     ! <== PBC replicas : 1 = yes , 0 = no
+                             ! Integers, keep format , default = [0,0,0]
+                             ! -f , optional flag; default = absent; -f means enforce_PBC on electron_state and hole_state
 !--------------------------------------------------------------------
 !           QDynamics parameters
 !

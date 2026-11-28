@@ -15,7 +15,8 @@
                                              electron_state ,           &
                                              hole_state ,               &
                                              LCMO ,                     &
-                                             verbose
+                                             verbose,                   &
+                                             enforce_PBC
     use Allocation_m                , only : Allocate_Structures ,      &
                                              Deallocate_Structures
     use Dielectric_Potential        , only : Q_phi
@@ -306,7 +307,11 @@ implicit none
 
  ALLOCATE( s_FMO(N,N)  , h_FMO(N,N) ,  Dual%erg(N) )
 
- CALL Overlap_Matrix( system, basis, S_FMO, purpose='FMO' )
+ if( .not. enforce_PBC ) then
+     CALL Overlap_Matrix( system, basis, S_FMO, purpose='FMO' )
+ else
+     CALL Overlap_Matrix( system, basis, S_FMO)
+ end if
 
  If( EnvField_ .OR. Induced_ ) then
      h_FMO = even_more_extended_Huckel( system , basis , S_FMO )
