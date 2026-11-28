@@ -19,16 +19,16 @@ contains
 !=============================
  subroutine ReadInputCard
 !=============================
-implicit none
-
-! local variables ...
-integer            :: ioerr , i , n
-real*8             :: bottom, top
-character(len=1)   :: equal_sign , separator
-character(len=20)  :: keyword , keyword1 , keyword2
-character(len=20)  :: command , command1 , command2 , command3
-character(len=120) :: line
-logical            :: flag
+ implicit none
+ 
+ ! local variables ...
+ integer            :: ioerr , i , n
+ real*8             :: bottom, top
+ character(len=1)   :: equal_sign , separator
+ character(len=20)  :: keyword , keyword1 , keyword2
+ character(len=20)  :: command , command1 , command2 , command3
+ character(len=120) :: line
+ logical            :: flag
 
 call default_values()
 
@@ -227,11 +227,8 @@ read_loop: do
                 read(command2,'(i)') nny
 
         case( "PBC" ) 
-                read(line,*,iostat=ioerr) keyword , equal_sign , separator , &
-                                          command1 , command2 , command3
-                read(command1,'(i)') PBC(1)
-                read(command2,'(i)') PBC(2)
-                read(command3,'(i)') PBC(3)
+
+                call parse_PBC(line, PBC, enforce_PBC)
 
 !------------------------------------------------------------------------
 !               DOS parameters
@@ -835,6 +832,74 @@ end if
 include 'formats.h'
 
 end subroutine Checklist_and_Warnings
+!
+!
+!
+!
+!============================================
+ subroutine parse_PBC(line, PBC, enforce_PBC)
+!============================================
+    implicit none
+
+    character(*), intent(in) :: line
+    integer, intent(out)     :: PBC(3)
+    logical, intent(out)     :: enforce_PBC
+
+    character(:), allocatable :: option
+    integer :: i1, i2, i, ioerr
+
+    !-------------------------------------------------------------------
+    ! read PBC flags
+
+    ! Locate the square brackets
+    i1 = index(line, "[")
+    i2 = index(line, "]")
+
+    if (i1 == 0 .or. i2 <= i1) error stop "PBC: invalid syntax"
+
+    ! pre-set PBC components for future validation
+    PBC = -1
+
+    read(line(i1+1:i2-1), *, iostat=ioerr) PBC
+
+    if (ioerr /= 0) error stop "PBC: reading error"
+
+    if (any(PBC < 0 .or. PBC > 1)) error stop "PBC: invalid values"
+
+    !-------------------------------------------------------------------
+    ! Extract the optional flag: enforce_PBC
+
+    option = line(i2+1:)
+
+    ! Remove inline comments
+    i = index(option, "!")
+    if (i > 0) option = option(:i-1)
+
+    ! Replace tabs with spaces
+    do i = 1, len(option)
+        if (option(i:i) == achar(9)) option(i:i) = " "
+    end do
+
+    enforce_PBC = .false.
+
+    if (len_trim(option) == 0) return
+
+    option = trim(adjustl(option))
+
+    ! Parse the optional enforcement flag
+    if (option(1:1) /= "-") error stop "PBC: invalid option"
+
+    select case (trim(adjustl(option(2:))))
+
+        case ("f" , "F")
+            enforce_PBC = .true.
+
+        case default
+            error stop "PBC: unrecognized option"
+
+    end select
+
+end subroutine parse_PBC
 !
 !
 !
