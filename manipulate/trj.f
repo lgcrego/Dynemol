@@ -31,6 +31,7 @@ type(universe)                  , intent(out)   :: sys
 
 ! local varibles ...
 character(len=1)                :: file_format , YorN , wait
+character(len=3)                :: resname
 character(len=4)                :: string
 character(len=30)               :: f_name
 character(len=120)              :: line
@@ -166,10 +167,20 @@ do
             
             select case (option)
                 case (1)
-                    write(*,'(a)') green // '>> Regrouping solution in a box...' // reset
+                    write(*,'(/a)', advance='no') green_(">> Place the solute in the center of the box (y/n) ? : ")
+                    read (*,'(a)') YorN
+                    if (YorN == "y") then
+                        write(*,'(/a)', advance='no') yellow_(">> Residue name of the solute (press ENTER to send):  ")
+                        read(*,'(a)') line                                                                                           
+                        resname = "###"                                                                                                             
+                        if( len_trim(line) > 3 )  error stop "invalid resname (must be 3 characters)"
+                        resname = trim(adjustl(line))
+                    end if
+
+                    write(*,'(/a)') green // '>> Regrouping solution in a box...' // reset
                     do i = 1, size(trj)
                         trj(i)%atom(:)%group = .true.
-                        call ReGroup(trj(i))
+                        call ReGroup(trj(i), resname=resname)
                     end do
             
                 case (2)
