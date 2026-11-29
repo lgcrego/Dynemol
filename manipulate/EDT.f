@@ -492,15 +492,16 @@ end subroutine Bring_into_PBCBox
 !
 !
 !
-!==================================
-subroutine ReGroup_Molecule(system)
-!==================================
+!===========================================
+subroutine ReGroup_Molecule(system, resname)
+!===========================================
 implicit none
-type(universe) , intent(inout) :: system
+type(universe)             , intent(inout) :: system
+character(len=*) , optional, intent(in)    :: resname
 
 !local variables
 integer :: nr , i , j , indx1 , indx2 
-integer :: nr_min, nr_max 
+integer :: nr_min, nr_max, n_atoms 
 real*8  :: replace, delta(3) , centroid(3)
 
 if (product(system%box) == 0) then
@@ -511,11 +512,27 @@ nr_min =  minval(system%atom%nresid)
 nr_max =  maxval(system%atom%nresid)
 
 !pre-process
-do concurrent (i=1:3)
-   centroid(i) = sum(system%atom(:)%xyz(i)) / system%N_of_atoms
-   ! translate coordinates to the centroid of the system ...
-   system%atom(:)%xyz(i) = system%atom(:)%xyz(i) - centroid(i)
-end do
+if( present(resname) .and. (resname /= "###") ) then
+
+    ! translate coordinates to the centroid of the solute ...
+    n_atoms = count(system%atom%resid==resname)
+
+    if( n_atoms == 0 ) error stop "ReGroup_Molecule: resname not found"
+
+    do concurrent (i=1:3)
+       centroid(i) = sum( system%atom(:)%xyz(i), system%atom%resid==resname ) / n_atoms
+       system%atom(:)%xyz(i) = system%atom(:)%xyz(i) - centroid(i)
+    end do
+
+else
+
+    ! translate coordinates to the centroid of the system ...
+    do concurrent (i=1:3)
+       centroid(i) = sum(system%atom(:)%xyz(i)) / system%N_of_atoms
+       system%atom(:)%xyz(i) = system%atom(:)%xyz(i) - centroid(i)
+    end do
+
+end if
 
 ! start regrouping, assumes atoms of same nresidue are stored in sequence
 do nr = nr_min, nr_max
@@ -546,12 +563,14 @@ do nr = nr_min, nr_max
 
 end do
 
-!post-process
-do concurrent (i=1:3)
-   centroid(i) = sum(system%atom(:)%xyz(i)) / system%N_of_atoms
-   ! translate coordinates to the centroid of the system ...
-   system%atom(:)%xyz(i) = system%atom(:)%xyz(i) - centroid(i)
-end do
+if( .not. present(resname) ) then
+    ! post-process
+    ! translate coordinates to the centroid of the system ...
+    do concurrent (i=1:3)
+       centroid(i) = sum(system%atom(:)%xyz(i)) / system%N_of_atoms
+       system%atom(:)%xyz(i) = system%atom(:)%xyz(i) - centroid(i)
+    end do
+end if
 
 end subroutine ReGroup_Molecule
 !
